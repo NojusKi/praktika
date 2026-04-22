@@ -1,0 +1,55 @@
+Meningioma project
+
+
+Use the existing RTSTRUCT masks to generate exact masks + padded bounding boxes + noisy ROI proposals, and make those the basis for a semi-automatic segmentation pipeline first; then use the resulting pre-treatment tumor features for the later progression-risk classifier.
+
+From the mask that we have we need to extract - z, y and x min, max points so that we would create a bounding box ROI and since its not universal we need to enlarge it with some kind of margin. In here we can be creative and the pipeline should be something that is not defined perfectly, but rather it should be maybe with a slight shift on the center, different margin of erros should be tried out and some kind of sphere should be constructed? Center should be extarcted aswell. 
+
+Since this solution i dont believe should be completely automatic, it should have some kind of input in the begining ? manually selected center, threshold or can be expanded to mean intesity, variance or….
+
+Optimal structure of output probably should be 
+
+{
+    'patient_id': '001',
+    'timepoint': 'pre',
+    'image_path': '.../ct_pre.nii.gz',
+    'mask_path': '.../mask_pre.nii.gz',
+    'bbox': {
+        'z_min': ...,
+        'z_max': ...,
+        'y_min': ...,
+        'y_max': ...,
+        'x_min': ...,
+        'x_max': ...
+    },
+    'center': {
+        'z': ...,
+        'y': ...,
+        'x': ...
+    },
+    'label_progression': 0
+}
+
+ When thinking about bigger scale important notes are - resampling to a common space; normalizing intensities; save as NlfTi (?)
+
+As the first step we need to create the nii.gz files that are basically a compressed dcm files into one, that has the whole ‘image’ one of them would be the image of brain itself and the other would be the sphere of the roi in this case meningioma. Also this is optimal, since it already prepares us to have data ready for later training of ML model.
+
+first part of the pipeline is to get rid of dcm files and restructure them into nii.gz files for overall strandartize workflow. 
+
+patient_001/
+    image.nii.gz       ← CT volume — 
+    mask_gt.nii.gz     ← tumor mask — prie ir po
+    roi_metadata.json  ← bbox + center + noisy ROI
+
+
+mask[z, y, x] = 1  → tumor
+mask[z, y, x] = 0  → not tumor
+this would be voxel-wise tumor segmentation
+
+build a loop over patients that:
+	1.	loads DICOM
+	2.	extracts RTSTRUCT mask
+	3.	saves - image.nii.gz and mask_gt.nii.gz
+	4.	computes ROI metadata
+	5.	saves JSON
+
